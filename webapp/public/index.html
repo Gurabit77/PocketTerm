@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PocketTerm">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>PocketTerm</title>
+<link rel="stylesheet" href="/vendor/xterm.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--safe-b:env(safe-area-inset-bottom,0px);--kb-offset:0px;--blue:#2997ff;--green:#30d158;--red:#ff453a;--purple:#bf5af2;--cyan:#64d2ff;--orange:#ff9f0a}
+:root,[data-theme=dark]{
+  --bg0:#000;--bg1:#0a0a0c;--bg2:#111;--bg3:#1c1c1e;--bg4:#2c2c2e;
+  --fg0:#f5f5f7;--fg1:#e5e5ea;--fg2:#a1a1a6;--fg3:#636366;--fg4:#48484a;
+  --glass:rgba(18,18,20,.72);--glass-border:rgba(255,255,255,.08);--glass-fill:rgba(255,255,255,.04);
+  --card:#111;--card-hover:#1a1a1c;--card-border:rgba(255,255,255,.06);
+  --input-bg:rgba(255,255,255,.06);--input-border:rgba(255,255,255,.1);
+  --term-bg:#0d1117;--term-fg:#c9d1d9;--term-cursor:#58a6ff;--term-sel:#264f78;
+  --overlay:rgba(0,0,0,.5);--shadow:rgba(0,0,0,.4);
+}
+[data-theme=light]{
+  --bg0:#f2f2f7;--bg1:#f2f2f7;--bg2:#fff;--bg3:#e5e5ea;--bg4:#d1d1d6;
+  --fg0:#000;--fg1:#1c1c1e;--fg2:#636366;--fg3:#aeaeb2;--fg4:#c7c7cc;
+  --glass:rgba(255,255,255,.72);--glass-border:rgba(0,0,0,.08);--glass-fill:rgba(0,0,0,.04);
+  --card:#fff;--card-hover:#f2f2f7;--card-border:rgba(0,0,0,.06);
+  --input-bg:rgba(0,0,0,.04);--input-border:rgba(0,0,0,.1);
+  --term-bg:#fff;--term-fg:#24292f;--term-cursor:#0969da;--term-sel:#ddf4ff;
+  --overlay:rgba(0,0,0,.3);--shadow:rgba(0,0,0,.1);
+}
+@media(prefers-color-scheme:light){[data-theme=system]{--bg0:#f2f2f7;--bg1:#f2f2f7;--bg2:#fff;--bg3:#e5e5ea;--bg4:#d1d1d6;--fg0:#000;--fg1:#1c1c1e;--fg2:#636366;--fg3:#aeaeb2;--fg4:#c7c7cc;--glass:rgba(255,255,255,.72);--glass-border:rgba(0,0,0,.08);--glass-fill:rgba(0,0,0,.04);--card:#fff;--card-hover:#f2f2f7;--card-border:rgba(0,0,0,.06);--input-bg:rgba(0,0,0,.04);--input-border:rgba(0,0,0,.1);--term-bg:#fff;--term-fg:#24292f;--term-cursor:#0969da;--term-sel:#ddf4ff;--overlay:rgba(0,0,0,.3);--shadow:rgba(0,0,0,.1)}}
+@media(prefers-color-scheme:dark){[data-theme=system]{--bg0:#000;--bg1:#0a0a0c;--bg2:#111;--bg3:#1c1c1e;--bg4:#2c2c2e;--fg0:#f5f5f7;--fg1:#e5e5ea;--fg2:#a1a1a6;--fg3:#636366;--fg4:#48484a;--glass:rgba(18,18,20,.72);--glass-border:rgba(255,255,255,.08);--glass-fill:rgba(255,255,255,.04);--card:#111;--card-hover:#1a1a1c;--card-border:rgba(255,255,255,.06);--input-bg:rgba(255,255,255,.06);--input-border:rgba(255,255,255,.1);--term-bg:#0d1117;--term-fg:#c9d1d9;--term-cursor:#58a6ff;--term-sel:#264f78;--overlay:rgba(0,0,0,.5);--shadow:rgba(0,0,0,.4)}}
+
+html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--fg0);font-family:-apple-system,'SF Pro Display','SF Pro Text','PingFang SC','Helvetica Neue',sans-serif;-webkit-font-smoothing:antialiased;transition:background .4s,color .4s}
+.page{display:none;flex-direction:column;height:100%;position:relative;overflow:hidden}
+.page.active{display:flex;animation:pageIn .25s ease}
+
+/* ====== ANIMATIONS ====== */
+@keyframes fadeUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes breathe{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.device-card.shake{animation:shake .3s ease 2}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 30px rgba(41,151,255,.15)}50%{box-shadow:0 0 60px rgba(41,151,255,.35)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes slideRight{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes gradientShift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes matrixFall{0%{transform:translateY(-100%);opacity:0}10%{opacity:.6}90%{opacity:.6}100%{transform:translateY(100vh);opacity:0}}
+
+/* ====== LOGIN PAGE ====== */
+#login-page{align-items:center;justify-content:center;background:linear-gradient(180deg,#000 0%,#060612 50%,#0a0a1a 100%)}
+
+/* 三层背景 */
+.login-bg{position:absolute;inset:0;overflow:hidden}
+.login-bg::before{content:'';position:absolute;top:-60%;left:-60%;width:220%;height:220%;
+  background:radial-gradient(ellipse 600px 500px at 25% 15%,rgba(41,151,255,.22) 0%,transparent 100%),
+             radial-gradient(ellipse 500px 600px at 75% 85%,rgba(191,90,242,.18) 0%,transparent 100%),
+             radial-gradient(ellipse 400px 400px at 50% 50%,rgba(100,210,255,.1) 0%,transparent 100%);
+  animation:gradientShift 20s ease infinite;background-size:200% 200%}
+.login-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(circle 500px at 50% 35%,rgba(41,151,255,.08),transparent)}
+.matrix-rain{position:absolute;inset:0;overflow:hidden;opacity:.08;pointer-events:none}
+.matrix-rain .col{position:absolute;top:-100%;font-family:'SF Mono','Menlo',monospace;font-size:13px;color:var(--blue);writing-mode:vertical-rl;animation:matrixFall linear infinite;white-space:nowrap;letter-spacing:2px}
+
+/* 黑洞 */
+.blackhole-wrap{width:160px;height:160px;margin-bottom:36px;position:relative;animation:bhFloat 6s ease-in-out infinite}
+.blackhole-wrap svg{width:100%;height:100%}
+@keyframes bhFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes orbit1{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes orbit2{from{transform:rotate(120deg)}to{transform:rotate(480deg)}}
+@keyframes orbit3{from{transform:rotate(240deg)}to{transform:rotate(600deg)}}
+@keyframes ringPulse{0%,100%{opacity:.6}50%{opacity:1}}
+.orbit-ring{transform-origin:80px 80px;animation:orbit1 8s linear infinite}
+.orbit-ring.r2{animation:orbit2 12s linear infinite}
+.orbit-ring.r3{animation:orbit3 16s linear infinite}
+.accretion{transform-origin:80px 80px;animation:ringPulse 3s ease-in-out infinite}
+.planet{transform-origin:80px 80px}
+.planet.p1{animation:orbit1 6s linear infinite}
+.planet.p2{animation:orbit2 10s linear infinite}
+.planet.p3{animation:orbit3 14s linear infinite}
+
+/* 星点背景 */
+.stars-layer{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.4);animation:starTwinkle 3s ease-in-out infinite}
+@keyframes starTwinkle{0%,100%{opacity:.2}50%{opacity:.7}}
+
+/* 登录容器 */
+.login-box{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;width:100%;max-width:400px;padding:0 32px}
+.login-title{font-size:48px;font-weight:600;letter-spacing:2px;margin-bottom:8px;color:#fff;animation:fadeUp .8s ease-out both}
+.login-subtitle{font-size:16px;color:rgba(255,255,255,.5);font-weight:400;letter-spacing:3px;margin-bottom:56px;animation:fadeUp .8s ease-out .1s both}
+.login-form{width:100%;display:flex;flex-direction:column;gap:14px;animation:fadeUp .8s ease-out .25s both}
+.login-input{width:100%;height:56px;padding:0 20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;color:var(--fg0);font-size:17px;font-weight:400;outline:none;text-align:center;transition:all .3s ease;letter-spacing:.3px}
+.login-input:focus{border-color:rgba(41,151,255,.5);background:rgba(41,151,255,.06);box-shadow:0 0 0 4px rgba(41,151,255,.1),0 0 40px rgba(41,151,255,.08)}
+.login-input::placeholder{color:rgba(255,255,255,.35);font-weight:400}
+.login-btn{width:100%;height:56px;background:linear-gradient(135deg,#1a8fff 0%,#0a7aff 50%,#0066ee 100%);border:none;border-radius:16px;color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:all .25s ease;letter-spacing:1px;box-shadow:0 4px 24px rgba(41,151,255,.35),0 0 60px rgba(41,151,255,.1)}
+.login-btn:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(41,151,255,.45),0 0 80px rgba(41,151,255,.15)}
+.login-btn:active{transform:scale(.97);box-shadow:0 2px 12px rgba(41,151,255,.3)}
+.login-btn:disabled{opacity:.4;transform:none;box-shadow:none}
+.login-error{text-align:center;color:var(--red);font-size:14px;min-height:20px;font-weight:500;animation:fadeIn .3s}
+.login-footer-row{display:flex;justify-content:center;margin-top:16px}
+.login-link{color:rgba(255,255,255,.4);font-size:13px;text-decoration:none;font-weight:400;transition:color .2s}
+.login-link:hover{color:var(--fg3)}
+.login-footer{position:absolute;bottom:calc(32px + var(--safe-b));font-size:12px;color:rgba(255,255,255,.25);font-weight:400;letter-spacing:.5px;animation:fadeIn 1s ease-out .6s both}
+
+/* ====== DEVICE PAGE ====== */
+#device-page{background:var(--bg0)}
+.device-hero{padding:60px 24px 24px;position:relative}
+.device-hero-inner{display:flex;align-items:flex-start;justify-content:space-between}
+.device-greeting{font-size:13px;color:var(--fg2);font-weight:500;letter-spacing:.5px;text-transform:uppercase;animation:fadeUp .5s ease-out both}
+.device-title{font-size:36px;font-weight:700;margin-top:4px;letter-spacing:-.5px;color:var(--fg0);animation:fadeUp .5s ease-out .08s both}
+.device-settings-btn{width:36px;height:36px;border-radius:50%;background:var(--glass-fill);border:1px solid var(--glass-border);color:var(--fg2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:2px}
+.device-settings-btn:active{background:var(--card-hover);color:var(--fg0)}
+.device-hero::after{content:'';position:absolute;bottom:0;left:24px;right:24px;height:1px;background:linear-gradient(90deg,transparent,var(--glass-border),transparent)}
+.device-list{flex:1;overflow-y:auto;padding:20px 24px;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(transparent 0%,#000 3%,#000 97%,transparent 100%);mask-image:linear-gradient(transparent 0%,#000 3%,#000 97%,transparent 100%)}
+
+.device-card{position:relative;background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:16px;padding:20px;margin-bottom:16px;cursor:pointer;transition:all .25s cubic-bezier(.25,.46,.45,.94);overflow:hidden;animation:slideRight .5s ease-out both}
+.device-card:nth-child(1){animation-delay:.1s}.device-card:nth-child(2){animation-delay:.2s}.device-card:nth-child(3){animation-delay:.3s}
+.device-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(41,151,255,.03),transparent);opacity:0;transition:opacity .3s}
+.device-card:hover::before{opacity:1}
+.device-card:active{transform:scale(.97);background:var(--card-hover)}
+.device-card.online{border-color:rgba(41,151,255,.12)}
+.device-card.online::after{content:'';position:absolute;top:16px;right:16px;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 12px rgba(48,209,88,.5)}
+.device-card.offline{opacity:.4;pointer-events:none}
+.device-card.offline::after{content:'';position:absolute;top:16px;right:16px;width:8px;height:8px;border-radius:50%;background:var(--fg4)}
+.device-card-inner{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.device-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:var(--bg3);border:1px solid var(--glass-border);box-shadow:0 4px 16px var(--shadow)}
+.device-card.online .device-icon{border-color:rgba(41,151,255,.15);box-shadow:0 4px 16px rgba(0,0,0,.3),0 0 20px rgba(41,151,255,.06)}
+.device-info{flex:1;min-width:0}
+.device-name{font-size:16px;font-weight:600;color:var(--fg0);margin-bottom:5px}
+.device-meta{font-size:12px;color:var(--fg2);display:flex;align-items:center;gap:6px}
+.device-meta .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.device-meta .dot.on{background:var(--green)}.device-meta .dot.off{background:var(--fg4)}
+.device-specs{font-size:11px;color:var(--fg3);margin-top:5px;font-weight:400;font-family:'SF Mono','Menlo',monospace}
+.device-arrow{color:var(--fg3);font-size:18px;font-weight:300;flex-shrink:0;transition:transform .2s,color .2s}
+.device-card:hover .device-arrow{transform:translateX(4px);color:var(--blue)}
+.device-add-card{position:relative;border:1px dashed var(--glass-border);border-radius:16px;padding:20px;margin-bottom:16px;cursor:pointer;transition:all .25s;animation:slideRight .5s ease-out .4s both}
+.device-add-card:active{background:var(--glass-fill)}
+.device-add-inner{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--fg2);font-size:14px;font-weight:500}
+.device-add-inner .plus{width:28px;height:28px;border-radius:50%;background:rgba(41,151,255,.1);border:1px solid rgba(41,151,255,.15);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:300;color:var(--blue)}
+.device-footer{padding:16px 24px;padding-bottom:calc(16px + var(--safe-b));text-align:center}
+.device-footer-text{font-size:12px;color:var(--fg3)}
+
+/* ====== CONNECT PAGE ====== */
+#connect-page{align-items:center;justify-content:center;background:var(--bg0)}
+.connect-visual{display:flex;flex-direction:column;align-items:center;animation:fadeUp .5s ease-out}
+.connect-ring{width:88px;height:88px;border-radius:50%;border:2px solid var(--card-border);display:flex;align-items:center;justify-content:center;position:relative;animation:pulseGlow 2.5s ease-in-out infinite}
+.connect-ring::before{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid transparent;border-top-color:var(--blue);border-right-color:rgba(41,151,255,.3);animation:spin 1.2s linear infinite}
+.connect-ring-icon{font-size:30px;opacity:.7}
+.connect-text{font-size:20px;font-weight:600;margin-top:32px;letter-spacing:-.3px}
+.connect-sub{font-size:14px;color:var(--fg3);margin-top:6px;font-weight:400}
+.connect-retry{margin-top:36px;padding:12px 32px;background:var(--bg3);border:1px solid var(--card-border);border-radius:10px;color:var(--fg1);font-size:15px;font-weight:500;cursor:pointer;display:none;transition:all .2s}
+.connect-retry:active{background:var(--bg4)}
+
+/* ====== TERMINAL PAGE ====== */
+#terminal-page{flex-direction:column;background:var(--term-bg);height:calc(100% - var(--kb-offset))}
+.status-bar{height:48px;min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--glass);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-bottom:1px solid var(--glass-border);transition:all .3s ease;z-index:10}
+.status-bar.hidden{transform:translateY(-100%);opacity:0;pointer-events:none;position:absolute;width:100%}
+.status-left{display:flex;align-items:center;gap:8px}
+.status-btn{background:none;border:none;font-size:13px;cursor:pointer;padding:6px 10px;border-radius:8px;transition:all .15s;font-weight:500}
+.status-btn:active{background:var(--glass-fill)}
+.status-btn.back{color:var(--blue)}.status-btn.exit{color:var(--red)}
+.status-dot{width:8px;height:8px;border-radius:50%;transition:all .3s}
+.status-dot.connected{background:var(--green);box-shadow:0 0 8px rgba(48,209,88,.5)}
+.status-dot.connecting{background:var(--blue);animation:breathe 2s ease-in-out infinite}
+.status-dot.disconnected{background:var(--red)}
+.status-name{font-size:14px;font-weight:600;color:var(--fg0)}
+.status-right{display:flex;align-items:center;gap:12px}
+.status-info{font-size:11px;color:var(--fg3);font-weight:500}
+.status-menu-btn{background:none;border:none;color:var(--fg2);font-size:20px;cursor:pointer;padding:6px 8px;border-radius:8px;transition:all .15s}
+.status-menu-btn:active{background:var(--glass-fill);color:var(--fg0)}
+#terminal-container{flex:1;overflow:hidden}
+
+/* 键盘增强栏 */
+.keyboard-bar{display:none;flex-direction:column;background:var(--glass);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-top:1px solid var(--glass-border);padding:6px 8px;padding-bottom:calc(6px + var(--safe-b));gap:6px;z-index:20}
+.keyboard-bar.visible{display:flex}
+.kbd-row{display:flex;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap}
+.kbd-row::-webkit-scrollbar{display:none}
+.key-btn{flex-shrink:0;height:36px;min-width:44px;padding:0 12px;background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:8px;color:var(--fg1);font-size:13px;font-family:'SF Mono','Menlo',monospace;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s ease;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.key-btn:active{background:rgba(255,255,255,.12);transform:scale(.93)}
+.key-btn.mod{color:var(--blue);border-color:rgba(41,151,255,.15)}
+.key-btn.mod.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 0 12px rgba(41,151,255,.3)}
+.key-btn.mod.locked::after{content:'';width:4px;height:4px;border-radius:50%;background:#fff;margin-left:4px}
+.key-btn.danger{color:var(--red);border-color:rgba(255,69,58,.15)}
+.key-btn .arrow{font-size:16px;line-height:1}
+.kbd-sep{width:1px;height:22px;background:var(--glass-border);flex-shrink:0;margin:0 2px}
+/* 快捷命令面板 */
+.cmd-panel{display:none;position:absolute;bottom:100%;left:0;right:0;background:var(--bg3);border-top:1px solid var(--glass-border);max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:25}
+.cmd-panel.visible{display:block}
+.cmd-panel-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;position:sticky;top:0;background:var(--bg3);z-index:1}
+.cmd-panel-title{font-size:13px;font-weight:600;color:var(--fg2);text-transform:uppercase;letter-spacing:.5px}
+.cmd-panel-close{background:none;border:none;color:var(--fg3);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.cmd-panel-close:active{background:var(--glass-fill)}
+.cmd-group{padding:4px 10px 10px}
+.cmd-group-title{font-size:11px;color:var(--fg3);font-weight:600;padding:6px 4px 4px;text-transform:uppercase;letter-spacing:.3px}
+.cmd-grid{display:flex;flex-wrap:wrap;gap:6px}
+.cmd-chip{height:32px;padding:0 14px;background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:8px;color:var(--fg1);font-size:13px;font-family:'SF Mono','Menlo',monospace;cursor:pointer;display:flex;align-items:center;transition:all .1s;-webkit-tap-highlight-color:transparent}
+.cmd-chip:active{background:rgba(255,255,255,.12);transform:scale(.95)}
+.cmd-chip.run{color:var(--green);border-color:rgba(48,209,88,.15)}
+.keyboard-bar.landscape{padding:3px 8px;gap:3px}
+.keyboard-bar.landscape .kbd-row:first-of-type{display:none}
+
+/* ====== TOAST ====== */
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-20px);padding:12px 24px;border-radius:14px;background:var(--glass);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);color:var(--fg0);font-size:14px;font-weight:500;opacity:0;transition:all .4s cubic-bezier(.25,.46,.45,.94);z-index:100;pointer-events:none;max-width:90%;text-align:center;box-shadow:0 8px 32px var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}.toast.success{border-color:rgba(48,209,88,.3)}.toast.error{border-color:rgba(255,69,58,.3)}
+
+/* ====== SELECTION MENU ====== */
+.selection-menu{display:none;position:fixed;background:var(--glass);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:14px;padding:4px;z-index:50;box-shadow:0 8px 32px var(--shadow)}
+.selection-menu.visible{display:flex}
+.selection-menu button{padding:10px 18px;background:none;border:none;color:var(--fg0);font-size:14px;font-weight:500;cursor:pointer;border-radius:10px;transition:background .15s}
+.selection-menu button:active{background:var(--glass-fill)}
+
+/* ====== SETTINGS PANEL ====== */
+.settings-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;transition:opacity .3s}
+.settings-overlay.visible{display:block}
+.settings-panel{position:fixed;top:0;right:-340px;width:340px;height:100%;background:var(--bg2);border-left:1px solid var(--glass-border);transition:right .35s cubic-bezier(.25,.46,.45,.94);z-index:51;padding:32px 24px;overflow-y:auto}
+.settings-panel.open{right:0}
+.settings-title{font-size:24px;font-weight:700;margin-bottom:32px;letter-spacing:-.5px}
+.settings-group{margin-bottom:32px}
+.settings-label{font-size:11px;color:var(--fg3);margin-bottom:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.settings-row{display:flex;gap:8px;flex-wrap:wrap}
+.settings-row button{padding:8px 18px;background:var(--glass-fill);border:1px solid var(--glass-border);border-radius:20px;color:var(--fg1);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.settings-row button:active,.settings-row button.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 0 16px rgba(41,151,255,.25)}
+.settings-close{position:absolute;top:24px;right:24px;background:none;border:none;color:var(--fg3);font-size:20px;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:all .15s}
+.settings-close:active{background:var(--glass-fill);color:var(--fg0)}
+
+/* ====== ADD DEVICE MODAL ====== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:52;align-items:center;justify-content:center}
+.modal-overlay.visible{display:flex}
+.modal-box{width:340px;max-width:90%;background:var(--bg2);border:1px solid var(--glass-border);border-radius:20px;padding:28px;box-shadow:0 24px 64px var(--shadow)}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:24px;letter-spacing:-.3px}
+.modal-field{margin-bottom:14px}
+.modal-field-label{font-size:12px;color:var(--fg3);margin-bottom:6px;font-weight:500}
+.modal-input{width:100%;height:46px;padding:0 14px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:12px;color:var(--fg0);font-size:15px;outline:none;transition:all .2s}
+.modal-input:focus{border-color:rgba(41,151,255,.5);box-shadow:0 0 0 3px rgba(41,151,255,.1)}
+.modal-input::placeholder{color:var(--fg3)}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-btn{flex:1;height:46px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;border:none}
+.modal-btn.cancel{background:var(--glass-fill);border:1px solid var(--glass-border);color:var(--fg1)}.modal-btn.cancel:active{background:var(--card-hover)}
+.modal-btn.confirm{background:linear-gradient(135deg,#1a8fff,#0a7aff);color:#fff;box-shadow:0 4px 16px rgba(41,151,255,.3)}.modal-btn.confirm:active{transform:scale(.97)}
+
+/* ====== SCAN DEVICES ====== */
+.device-scan-card{position:relative;border:1px solid rgba(41,151,255,.1);border-radius:16px;padding:16px 20px;margin-bottom:16px;cursor:pointer;transition:all .25s;animation:slideRight .5s ease-out .5s both;background:rgba(41,151,255,.03)}
+.device-scan-card:active{background:rgba(41,151,255,.08)}
+.device-scan-inner{display:flex;align-items:center;justify-content:center;gap:10px;color:#5ac8fa;font-size:14px;font-weight:600}
+.device-scan-inner .scan-icon{width:24px;height:24px;animation:spin 2s linear infinite}
+.scan-modal-box{width:360px;max-width:92%;max-height:70vh;background:var(--bg2);border:1px solid var(--glass-border);border-radius:20px;padding:28px;box-shadow:0 24px 64px var(--shadow);display:flex;flex-direction:column}
+.scan-title{font-size:20px;font-weight:700;margin-bottom:8px;letter-spacing:-.3px;color:#fff !important}
+.scan-desc{font-size:13px;color:#ccc !important;margin-bottom:20px}
+.scan-list{flex:1;overflow-y:auto;margin-bottom:20px;min-height:60px}
+.scan-empty{text-align:center;color:#fff !important;font-size:14px;padding:30px 0}
+.scan-loading{text-align:center;color:#ccc !important;font-size:14px;padding:30px 0}
+.scan-loading .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--glass-border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin-right:8px;vertical-align:middle}
+.scan-item{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--glass-border);border-radius:14px;margin-bottom:10px;cursor:pointer;transition:all .2s;background:var(--glass-fill)}
+.scan-item:hover{background:rgba(255,255,255,.05);border-color:rgba(41,151,255,.15)}
+.scan-item.selected{background:rgba(41,151,255,.08);border-color:rgba(41,151,255,.3)}
+.scan-item-check{width:22px;height:22px;border-radius:6px;border:2px solid var(--glass-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:13px;color:transparent}
+.scan-item.selected .scan-item-check{background:var(--blue);border-color:var(--blue);color:#fff}
+.scan-item-info{flex:1;min-width:0}
+.scan-item-name{font-size:15px;font-weight:600;color:#fff !important}
+.scan-item-meta{font-size:12px;color:#ccc !important;margin-top:3px;font-family:'SF Mono','Menlo',monospace}
+.scan-actions{display:flex;gap:10px}
+.scan-btn{flex:1;height:46px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s;border:none}
+.scan-btn.cancel{background:var(--glass-fill);border:1px solid var(--glass-border);color:var(--fg1)}.scan-btn.cancel:active{background:var(--card-hover)}
+.scan-btn.add{background:linear-gradient(135deg,#1a8fff,#0a7aff);color:#fff;box-shadow:0 4px 16px rgba(41,151,255,.3)}.scan-btn.add:active{transform:scale(.97)}.scan-btn.add:disabled{opacity:.4;box-shadow:none}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-page" class="page active">
+  <div class="login-bg">
+    <div class="stars-layer" id="stars-layer"></div>
+    <div class="matrix-rain" id="matrix-rain"></div>
+  </div>
+  <div class="login-box">
+    <div class="blackhole-wrap">
+      <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="bhGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#000"/><stop offset="40%" stop-color="#000"/>
+            <stop offset="60%" stop-color="rgba(20,10,5,.8)"/>
+            <stop offset="80%" stop-color="rgba(255,140,40,.15)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+          <radialGradient id="eventH" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#000"/><stop offset="70%" stop-color="#000"/>
+            <stop offset="85%" stop-color="rgba(255,100,20,.2)"/>
+            <stop offset="100%" stop-color="transparent"/>
+          </radialGradient>
+          <linearGradient id="disk1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(255,180,80,0)"/>
+            <stop offset="20%" stop-color="rgba(255,160,60,.5)"/>
+            <stop offset="40%" stop-color="rgba(255,220,150,.9)"/>
+            <stop offset="50%" stop-color="#fff"/>
+            <stop offset="60%" stop-color="rgba(200,220,255,.9)"/>
+            <stop offset="80%" stop-color="rgba(100,160,255,.5)"/>
+            <stop offset="100%" stop-color="rgba(60,120,255,0)"/>
+          </linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="softGlow"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+        <circle cx="80" cy="80" r="75" fill="url(#bhGlow)" opacity=".4"/>
+        <g class="accretion" style="transform:perspective(400px) rotateX(65deg)">
+          <ellipse cx="80" cy="80" rx="68" ry="22" fill="none" stroke="rgba(255,130,40,.2)" stroke-width="12" filter="url(#softGlow)"/>
+          <ellipse cx="80" cy="80" rx="58" ry="18" fill="none" stroke="url(#disk1)" stroke-width="4" opacity=".8" filter="url(#glow)"/>
+          <ellipse cx="80" cy="80" rx="58" ry="18" fill="none" stroke="url(#disk1)" stroke-width="1.5"/>
+          <ellipse cx="80" cy="80" rx="42" ry="13" fill="none" stroke="rgba(255,220,160,.5)" stroke-width="2" filter="url(#glow)"/>
+        </g>
+        <circle cx="80" cy="80" r="24" fill="url(#eventH)"/>
+        <circle cx="80" cy="80" r="18" fill="#000"/>
+        <circle cx="80" cy="80" r="24" fill="none" stroke="rgba(255,140,40,.08)" stroke-width="8" filter="url(#softGlow)"/>
+        <g class="orbit-ring" opacity=".15"><ellipse cx="80" cy="80" rx="50" ry="50" fill="none" stroke="rgba(100,180,255,.4)" stroke-width=".5" stroke-dasharray="3 6"/></g>
+        <g class="orbit-ring r2" opacity=".12"><ellipse cx="80" cy="80" rx="62" ry="62" fill="none" stroke="rgba(255,200,100,.3)" stroke-width=".5" stroke-dasharray="4 8"/></g>
+        <g class="orbit-ring r3" opacity=".1"><ellipse cx="80" cy="80" rx="72" ry="72" fill="none" stroke="rgba(200,150,255,.3)" stroke-width=".5" stroke-dasharray="2 10"/></g>
+        <g class="planet p1"><circle cx="130" cy="80" r="2.5" fill="rgba(100,180,255,.8)"><animate attributeName="opacity" values=".5;1;.5" dur="3s" repeatCount="indefinite"/></circle><circle cx="130" cy="80" r="5" fill="rgba(100,180,255,.1)" filter="url(#softGlow)"/></g>
+        <g class="planet p2"><circle cx="80" cy="18" r="2" fill="rgba(255,180,80,.8)"><animate attributeName="opacity" values=".4;.9;.4" dur="4s" repeatCount="indefinite"/></circle><circle cx="80" cy="18" r="4" fill="rgba(255,180,80,.1)" filter="url(#softGlow)"/></g>
+        <g class="planet p3"><circle cx="8" cy="80" r="1.5" fill="rgba(200,150,255,.7)"><animate attributeName="opacity" values=".3;.8;.3" dur="5s" repeatCount="indefinite"/></circle><circle cx="8" cy="80" r="3.5" fill="rgba(200,150,255,.08)" filter="url(#softGlow)"/></g>
+      </svg>
+    </div>
+    <div class="login-title">PocketTerm</div>
+    <div class="login-subtitle">随行终端</div>
+    <div class="login-form">
+      <div class="input-wrap">
+        <input class="login-input" id="login-password" type="password" placeholder="访问密码" autocomplete="off">
+      </div>
+      <button class="login-btn" id="login-btn">登录</button>
+      <div class="login-error" id="login-error"></div>
+      <div class="login-footer-row"><a href="#" id="clear-data" class="login-link">清除本地数据</a></div>
+    </div>
+  </div>
+  <div class="login-footer">PocketTerm v1.0</div>
+</div>
+
+<!-- DEVICE -->
+<div id="device-page" class="page">
+  <div class="device-hero">
+    <div class="device-hero-inner">
+      <div><div class="device-greeting" id="device-greeting"></div><div class="device-title">设备</div></div>
+      <button class="device-settings-btn" id="device-settings-btn">&#8943;</button>
+    </div>
+  </div>
+  <div class="device-list" id="device-list"></div>
+  <div class="device-footer">
+    <div class="device-footer-text"><a href="#" id="logout-link" style="color:var(--fg2);text-decoration:none;font-weight:500">退出登录</a></div>
+  </div>
+</div>
+
+<!-- CONNECT -->
+<div id="connect-page" class="page">
+  <div class="connect-visual">
+    <div class="connect-ring"><div class="connect-ring-icon">&#9889;</div></div>
+    <div class="connect-text">正在连接</div>
+    <div class="connect-sub" id="connect-device-name">...</div>
+    <button class="connect-retry" id="connect-retry">重试连接</button>
+  </div>
+</div>
+
+<!-- TERMINAL -->
+<div id="terminal-page" class="page">
+  <div class="status-bar" id="status-bar">
+    <div class="status-left">
+      <button class="status-btn back" id="back-btn">&lsaquo; 设备</button>
+      <button class="status-btn exit" id="exit-btn">退出</button>
+      <div class="status-dot connected" id="status-dot"></div>
+      <div class="status-name" id="status-name">PocketTerm</div>
+    </div>
+    <div class="status-right">
+      <span class="status-info" id="status-info">已连接</span>
+      <button class="status-menu-btn" id="settings-btn">&#8943;</button>
+    </div>
+  </div>
+  <div id="terminal-container"></div>
+  <div class="keyboard-bar" id="keyboard-bar">
+    <!-- 快捷命令面板 -->
+    <div class="cmd-panel" id="cmd-panel">
+      <div class="cmd-panel-header"><span class="cmd-panel-title">快捷命令</span><button class="cmd-panel-close" id="cmd-panel-close">&times;</button></div>
+      <div class="cmd-group"><div class="cmd-group-title">导航</div><div class="cmd-grid">
+        <button class="cmd-chip run" data-cmd="ls">ls</button>
+        <button class="cmd-chip run" data-cmd="ls -la">ls -la</button>
+        <button class="cmd-chip run" data-cmd="pwd">pwd</button>
+        <button class="cmd-chip" data-cmd="cd " data-norun>cd</button>
+        <button class="cmd-chip run" data-cmd="cd ..">cd ..</button>
+        <button class="cmd-chip run" data-cmd="cd ~">cd ~</button>
+      </div></div>
+      <div class="cmd-group"><div class="cmd-group-title">系统</div><div class="cmd-grid">
+        <button class="cmd-chip run" data-cmd="clear">clear</button>
+        <button class="cmd-chip run" data-cmd="top">top</button>
+        <button class="cmd-chip run" data-cmd="df -h">df -h</button>
+        <button class="cmd-chip run" data-cmd="ps aux">ps aux</button>
+        <button class="cmd-chip run" data-cmd="whoami">whoami</button>
+        <button class="cmd-chip run" data-cmd="history">history</button>
+      </div></div>
+      <div class="cmd-group"><div class="cmd-group-title">Git</div><div class="cmd-grid">
+        <button class="cmd-chip run" data-cmd="git status">status</button>
+        <button class="cmd-chip run" data-cmd="git log --oneline -10">log</button>
+        <button class="cmd-chip run" data-cmd="git diff">diff</button>
+        <button class="cmd-chip" data-cmd="git commit -m &quot;" data-norun>commit</button>
+        <button class="cmd-chip run" data-cmd="git pull">pull</button>
+        <button class="cmd-chip run" data-cmd="git push">push</button>
+      </div></div>
+      <div class="cmd-group"><div class="cmd-group-title">编辑器</div><div class="cmd-grid">
+        <button class="cmd-chip" data-cmd="vim " data-norun>vim</button>
+        <button class="cmd-chip" data-cmd="nano " data-norun>nano</button>
+        <button class="cmd-chip" data-cmd="cat " data-norun>cat</button>
+        <button class="cmd-chip" data-cmd="grep -r &quot;" data-norun>grep</button>
+      </div></div>
+    </div>
+    <!-- 第一行：修饰键 + 信号 -->
+    <div class="kbd-row">
+      <button class="key-btn mod" id="ctrl-btn" aria-label="Ctrl modifier">Ctrl</button>
+      <button class="key-btn mod" data-key="esc" aria-label="Escape">Esc</button>
+      <button class="key-btn mod" data-key="tab" aria-label="Tab">Tab</button>
+      <div class="kbd-sep"></div>
+      <button class="key-btn danger" data-key="c-c">^C</button>
+      <button class="key-btn danger" data-key="c-d">^D</button>
+      <button class="key-btn" data-key="c-z">^Z</button>
+      <div class="kbd-sep"></div>
+      <button class="key-btn" data-key="c-l">^L</button>
+      <button class="key-btn" data-key="c-a">^A</button>
+      <button class="key-btn" data-key="c-e">^E</button>
+      <button class="key-btn" data-key="c-u">^U</button>
+      <button class="key-btn" data-key="c-k">^K</button>
+      <button class="key-btn" data-key="c-r">^R</button>
+    </div>
+    <!-- 第二行：方向键 + 常用 + 快捷面板 -->
+    <div class="kbd-row">
+      <button class="key-btn" data-key="up" aria-label="Up"><span class="arrow">▲</span></button>
+      <button class="key-btn" data-key="down" aria-label="Down"><span class="arrow">▼</span></button>
+      <button class="key-btn" data-key="left" aria-label="Left"><span class="arrow">◀</span></button>
+      <button class="key-btn" data-key="right" aria-label="Right"><span class="arrow">▶</span></button>
+      <div class="kbd-sep"></div>
+      <button class="key-btn" data-key="|">|</button>
+      <button class="key-btn" data-key="~">~</button>
+      <button class="key-btn" data-key="/">/</button>
+      <button class="key-btn" data-key="-">-</button>
+      <button class="key-btn" data-key="_">_</button>
+      <div class="kbd-sep"></div>
+      <button class="key-btn mod" id="cmd-panel-btn">⌘</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SELECTION -->
+<div class="selection-menu" id="selection-menu">
+  <button id="sel-copy">复制</button><button id="sel-paste">粘贴</button>
+</div>
+
+<!-- SETTINGS -->
+<div class="settings-overlay" id="settings-overlay"></div>
+<div class="settings-panel" id="settings-panel">
+  <button class="settings-close" id="settings-close">&times;</button>
+  <div class="settings-title">设置</div>
+  <div class="settings-group">
+    <div class="settings-label">外观</div>
+    <div class="settings-row">
+      <button data-theme="dark" class="active">深色</button>
+      <button data-theme="light">浅色</button>
+      <button data-theme="system">跟随系统</button>
+    </div>
+  </div>
+  <div class="settings-group">
+    <div class="settings-label">字体大小</div>
+    <div class="settings-row" style="align-items:center;gap:12px">
+      <button id="font-down" style="width:40px;height:36px;border-radius:8px;background:var(--glass-fill);border:1px solid var(--glass-border);color:var(--fg1);font-size:16px;font-weight:700;cursor:pointer">-</button>
+      <span id="font-size-display" style="font-size:15px;font-weight:600;color:var(--fg0);min-width:30px;text-align:center">16</span>
+      <button id="font-up" style="width:40px;height:36px;border-radius:8px;background:var(--glass-fill);border:1px solid var(--glass-border);color:var(--fg1);font-size:16px;font-weight:700;cursor:pointer">+</button>
+    </div>
+  </div>
+  <div class="settings-group">
+    <div class="settings-label">显示</div>
+    <div class="settings-row"><button id="toggle-statusbar">隐藏状态栏</button></div>
+  </div>
+  <div class="settings-group">
+    <div class="settings-label">连接</div>
+    <div class="settings-row"><button id="disconnect-btn" style="color:var(--red)">断开连接</button></div>
+  </div>
+</div>
+
+<!-- ADD DEVICE MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal-box">
+    <div class="modal-title">添加设备</div>
+    <div class="modal-field"><div class="modal-field-label">设备名称</div><input class="modal-input" id="add-name" placeholder="例：Mac Mini"></div>
+    <div class="modal-field"><div class="modal-field-label">IP 地址</div><input class="modal-input" id="add-host" placeholder="例：100.x.x.x 或 192.168.x.x"></div>
+    <div class="modal-field"><div class="modal-field-label">端口</div><input class="modal-input" id="add-port" placeholder="7682" value="7682"></div>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" id="add-cancel">取消</button>
+      <button class="modal-btn confirm" id="add-confirm">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCAN DEVICES MODAL -->
+<div class="modal-overlay" id="scan-modal">
+  <div class="scan-modal-box">
+    <div class="scan-title">扫描网络设备</div>
+    <div class="scan-desc">通过 Tailscale 自动发现同一网络中运行 PocketTerm 的设备</div>
+    <div class="scan-list" id="scan-list">
+      <div class="scan-loading"><span class="spinner"></span>正在扫描...</div>
+    </div>
+    <div class="scan-actions">
+      <button class="scan-btn cancel" id="scan-cancel">取消</button>
+      <button class="scan-btn add" id="scan-add" disabled>添加选中设备</button>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/xterm.min.js"></script>
+<script src="/vendor/addon-fit.min.js"></script>
+<script src="/vendor/addon-web-links.min.js"></script>
+<script>
+(function(){
+'use strict';
+
+// ===== GLOBAL ERROR HANDLING =====
+window.onerror=function(msg,src,line){console.error('Global error:',msg,src,line);return true};
+window.addEventListener('unhandledrejection',e=>{console.error('Unhandled promise:',e.reason);e.preventDefault()});
+
+// ===== MATRIX RAIN =====
+(function(){const bg=document.getElementById('matrix-rain');const chars='01アイウエオカキクケコ>_/\\|{}[]ポケターミナル';for(let i=0;i<6;i++){const c=document.createElement('div');c.className='col';c.style.left=Math.random()*100+'%';c.style.animationDuration=(10+Math.random()*15)+'s';c.style.animationDelay=(-Math.random()*12)+'s';c.style.fontSize=(11+Math.random()*3)+'px';let t='';for(let j=0;j<25+Math.random()*15;j++)t+=chars[Math.floor(Math.random()*chars.length)]+' ';c.textContent=t;bg.appendChild(c)}})();
+
+// ===== STARS - 星点背景 =====
+(function(){
+  const layer=document.getElementById('stars-layer');
+  if(!layer)return;
+  for(let i=0;i<40;i++){
+    const s=document.createElement('div');s.className='star';
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*100+'%';
+    s.style.width=s.style.height=(0.5+Math.random()*1.5)+'px';
+    s.style.opacity=0.1+Math.random()*0.4;
+    s.style.animationDelay=(-Math.random()*5)+'s';
+    s.style.animationDuration=(2+Math.random()*4)+'s';
+    layer.appendChild(s);
+  }
+})();
+
+// ===== STATE =====
+let token=localStorage.getItem('pt_token'),ws=null,term=null,fitAddon=null;
+let ctrlMode=false,ctrlLocked=false,reconnectAttempts=0,reconnectTimer=null;
+let fontSize=parseInt(localStorage.getItem('pt_fontsize'))||0,statusBarVisible=true;
+let selectedDevice=null,userDisconnect=false;
+const MAX_RECONNECT=5,RECONNECT_DELAY=2000;
+function focusTerm(){if(term)term.focus()}
+const $=s=>document.querySelector(s);
+const pages={login:$('#login-page'),device:$('#device-page'),connect:$('#connect-page'),terminal:$('#terminal-page')};
+
+// ===== THEME =====
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('pt_theme',t);if(term){const dk=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);term.options.theme=dk?{background:'#0d1117',foreground:'#c9d1d9',cursor:'#58a6ff',cursorAccent:'#0d1117',selectionBackground:'#264f78',black:'#48484a',red:'#f85149',green:'#3fb950',yellow:'#d29922',blue:'#58a6ff',magenta:'#bc8cff',cyan:'#39d353',white:'#c9d1d9',brightBlack:'#6e6e73',brightRed:'#ff7b72',brightGreen:'#56d364',brightYellow:'#e3b341',brightBlue:'#79c0ff',brightMagenta:'#d2a8ff',brightCyan:'#56d364',brightWhite:'#f0f6fc'}:{background:'#fff',foreground:'#24292f',cursor:'#0969da',cursorAccent:'#fff',selectionBackground:'#ddf4ff',black:'#24292f',red:'#cf222e',green:'#116329',yellow:'#4d2d00',blue:'#0969da',magenta:'#8250df',cyan:'#1b7c83',white:'#6e7781',brightBlack:'#57606a',brightRed:'#a40e26',brightGreen:'#1a7f37',brightYellow:'#633c01',brightBlue:'#218bff',brightMagenta:'#a475f9',brightCyan:'#3192aa',brightWhite:'#8c959f'}}document.querySelectorAll('[data-theme]').forEach(b=>b.classList.toggle('active',b.dataset.theme===t))}
+applyTheme(localStorage.getItem('pt_theme')||'dark');
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(localStorage.getItem('pt_theme')==='system')applyTheme('system')});
+document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.theme)));
+
+// ===== PAGE =====
+function showPage(n){Object.entries(pages).forEach(([k,p])=>{if(k===n){p.classList.add('active');p.style.opacity='1'}else{p.classList.remove('active');p.style.opacity=''}})}
+
+// ===== TOAST =====
+function showToast(m,t='info',d=3000){const e=$('#toast');e.textContent=m;e.className='toast show '+t;clearTimeout(e._t);if(d>0)e._t=setTimeout(()=>e.classList.remove('show'),d)}
+
+// ===== GREETING =====
+function updateGreeting(){const h=new Date().getHours();$('#device-greeting').textContent=h<6?'夜深了':h<12?'早上好':h<18?'下午好':'晚上好'}
+
+// ===== LOGIN =====
+async function doLogin(){
+  const pw=$('#login-password').value.trim();
+  if(!pw){$('#login-error').textContent='请输入密码';return}
+  const btn=$('#login-btn');btn.disabled=true;btn.textContent='登录中...';$('#login-error').textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const d=await r.json();
+  if(d.ok){token=d.token;localStorage.setItem('pt_token',token);showDevicePage()}
+  else{$('#login-error').textContent=d.error||'密码错误';btn.disabled=false;btn.textContent='登录'}
+  }catch(e){$('#login-error').textContent='网络错误';btn.disabled=false;btn.textContent='登录'}
+}
+$('#login-btn').addEventListener('click',doLogin);
+$('#login-password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+$('#clear-data').addEventListener('click',e=>{e.preventDefault();localStorage.clear();token=null;if(ws)ws.close();location.reload()});
+$('#logout-link').addEventListener('click',e=>{e.preventDefault();token=null;localStorage.removeItem('pt_token');showPage('login')});
+
+// ===== DEVICES =====
+async function showDevicePage(){updateGreeting();showPage('device');const list=$('#device-list');list.innerHTML='<div style="color:var(--fg3);text-align:center;padding:60px 0;font-size:15px">加载中...</div>';
+try{const r=await fetch('/api/devices',{headers:{'Authorization':'Bearer '+token}});const devices=await r.json();list.innerHTML='';devices.forEach(d=>addDeviceCard(list,d,d.online));
+const add=document.createElement('div');add.className='device-add-card';add.innerHTML='<div class="device-add-inner"><span class="plus">+</span><span>添加设备</span></div>';add.addEventListener('click',showAddModal);list.appendChild(add);
+const scan=document.createElement('div');scan.className='device-scan-card';scan.innerHTML='<div class="device-scan-inner"><svg class="scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20"/><path d="M12 2a10 10 0 0 0 0 20"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>扫描网络设备</span></div>';scan.addEventListener('click',showScanModal);list.appendChild(scan);
+}catch(e){list.innerHTML='<div style="color:var(--red);text-align:center;padding:60px 0">加载失败</div>'}}
+
+function addDeviceCard(c,dev,on){
+  const card=document.createElement('div');card.className='device-card '+(on?'online':'offline');
+  const os=dev.platform==='darwin'?'macOS':dev.platform==='linux'?'Linux':dev.platform||'';
+  const iconSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="'+(on?'rgba(41,151,255,.7)':'rgba(255,255,255,.25)')+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
+  card.innerHTML=`<div class="device-card-inner"><div class="device-icon">${iconSvg}</div><div class="device-info"><div class="device-name">${dev.name||'Unknown'}</div><div class="device-meta"><span class="dot ${on?'on':'off'}"></span><span>${on?'在线':'离线'}</span><span style="color:var(--fg3)">&middot; ${dev.host||''}</span></div><div class="device-specs">${os} ${dev.arch||''}</div></div><div class="device-arrow">&rsaquo;</div></div>`;
+  if(on){const isLocal=!dev.host||dev.host===location.hostname||dev.host==='localhost'||dev.host==='127.0.0.1';
+  if(isLocal)card.addEventListener('click',()=>{
+    // 如果已有活跃连接到同一设备，直接恢复
+    if(ws&&ws.readyState===WebSocket.OPEN&&term&&selectedDevice?.id===dev.id){showTerminalPage();return}
+    selectedDevice=dev;showConnectPage()});
+  else card.addEventListener('click',()=>window.open(`http://${dev.host}:${dev.port||7682}`,'_blank'))}
+  // #9: 长按删除对所有非默认设备生效（含离线）
+  if(!dev.default){let lp;card.addEventListener('touchstart',()=>{lp=setTimeout(()=>{card.classList.add('shake');if(confirm('删除 '+dev.name+'？'))deleteDevice(dev.id);else card.classList.remove('shake')},600)});card.addEventListener('touchend',()=>{clearTimeout(lp)});card.addEventListener('touchmove',()=>{clearTimeout(lp)})}
+  c.appendChild(card)
+}
+async function deleteDevice(id){try{await fetch('/api/devices/'+id,{method:'DELETE',headers:{'Authorization':'Bearer '+token}});showDevicePage();showToast('已删除','success')}catch(e){showToast('删除失败','error')}}
+
+// ADD DEVICE MODAL
+function showAddModal(){$('#add-modal').classList.add('visible');$('#add-name').value='';$('#add-host').value='';$('#add-port').value='7682'}
+$('#add-cancel').addEventListener('click',()=>$('#add-modal').classList.remove('visible'));
+$('#add-modal').addEventListener('click',e=>{if(e.target===$('#add-modal'))$('#add-modal').classList.remove('visible')});
+$('#add-confirm').addEventListener('click',async()=>{
+  const name=$('#add-name').value.trim(),host=$('#add-host').value.trim(),port=parseInt($('#add-port').value)||7682;
+  if(!name||!host){showToast('请填写名称和地址','error');return}
+  try{const r=await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({name,host,port})});const d=await r.json();
+  if(d.ok){$('#add-modal').classList.remove('visible');showDevicePage();showToast('已添加','success')}else{showToast(d.error||'添加失败','error')}}catch(e){showToast('添加失败','error')}
+});
+
+// SCAN DEVICES MODAL
+let scanResults=[];
+function showScanModal(){$('#scan-modal').classList.add('visible');$('#scan-list').innerHTML='<div class="scan-loading"><span class="spinner"></span>正在扫描 Tailscale 网络...</div>';$('#scan-add').disabled=true;scanResults=[];
+fetch('/api/discover',{headers:{'Authorization':'Bearer '+token}}).then(r=>r.json()).then(devices=>{
+  scanResults=devices;const list=$('#scan-list');list.innerHTML='';
+  if(devices.length===0){list.innerHTML='<div class="scan-empty">未发现新设备<br><span style="font-size:12px;color:#a1a1a6;margin-top:8px;display:inline-block">确保其他设备已安装并运行 PocketTerm</span></div>';return}
+  devices.forEach((d,i)=>{
+    const item=document.createElement('div');item.className='scan-item';item.dataset.index=i;
+    const platform=d.platform==='darwin'?'macOS':d.platform==='linux'?'Linux':d.platform||'';
+    item.innerHTML=`<div class="scan-item-check">&#10003;</div><div class="device-icon" style="width:40px;height:40px;border-radius:12px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(41,151,255,.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="scan-item-info"><div class="scan-item-name">${d.name}</div><div class="scan-item-meta">${d.host} &middot; ${platform}</div></div>`;
+    item.addEventListener('click',()=>{item.classList.toggle('selected');updateScanBtn()});
+    list.appendChild(item);
+  });
+}).catch(()=>{$('#scan-list').innerHTML='<div class="scan-empty">扫描失败，请检查 Tailscale 是否已连接</div>'})}
+
+function updateScanBtn(){const count=document.querySelectorAll('#scan-list .scan-item.selected').length;$('#scan-add').disabled=count===0;$('#scan-add').textContent=count>0?`添加 ${count} 台设备`:'添加选中设备'}
+
+$('#scan-cancel').addEventListener('click',()=>$('#scan-modal').classList.remove('visible'));
+$('#scan-modal').addEventListener('click',e=>{if(e.target===$('#scan-modal'))$('#scan-modal').classList.remove('visible')});
+$('#scan-add').addEventListener('click',async()=>{
+  const selected=Array.from(document.querySelectorAll('#scan-list .scan-item.selected')).map(el=>scanResults[parseInt(el.dataset.index)]).filter(Boolean);
+  if(selected.length===0)return;
+  try{const r=await fetch('/api/discover/add',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({devices:selected})});const d=await r.json();
+  if(d.ok){$('#scan-modal').classList.remove('visible');showDevicePage();showToast(`已添加 ${d.added} 台设备`,'success')}else{showToast('添加失败','error')}}catch(e){showToast('添加失败','error')}
+});
+
+// ===== CONNECT =====
+function showConnectPage(){showPage('connect');$('#connect-device-name').textContent=selectedDevice?.name||'PocketTerm';$('#connect-retry').style.display='none';sessionStorage.setItem('pt_last_device',JSON.stringify(selectedDevice));initTerminalAndConnect()}
+
+function connectTerminal(cols,rows){
+  if(ws){try{ws.close()}catch(e){}ws=null}
+  userDisconnect=false;reconnectAttempts=0;
+  doConnect(cols,rows);
+}
+function doConnect(cols,rows){
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const url=`${proto}//${location.host}?token=${token}&cols=${cols}&rows=${rows}`;
+  try{ws=new WebSocket(url)}catch(err){showToast('连接失败','error',0);return}
+  const cto=setTimeout(()=>{if(ws&&ws.readyState===WebSocket.CONNECTING){ws.close();showToast('连接超时','error')}},8000);
+  let hbTimer=null;
+  ws.onopen=()=>{clearTimeout(cto);reconnectAttempts=0;$('#status-dot').className='status-dot connected';$('#status-info').textContent='已连接';showTerminalPage();
+    // #13: 客户端心跳 25s
+    hbTimer=setInterval(()=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'ping'}))},25000);
+  };
+  ws.onmessage=e=>{try{const m=JSON.parse(e.data);
+    if(m.type==='output'&&term)term.write(m.data);
+    else if(m.type==='pong'){/* heartbeat OK */}
+    else if(m.type==='ping'&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'pong'}));
+  }catch(err){}};
+  ws.onclose=e=>{clearTimeout(cto);clearInterval(hbTimer);
+    // #3: 只有 4001 才是认证失败
+    if(e.code===4001){token=null;localStorage.removeItem('pt_token');showPage('login');showToast('认证失败，请重新登录','error');return}
+    // #1: 非用户主动断开则自动重连
+    if(!userDisconnect&&reconnectAttempts<MAX_RECONNECT){
+      reconnectAttempts++;const delay=RECONNECT_DELAY*Math.pow(2,reconnectAttempts-1);
+      $('#status-dot').className='status-dot connecting';$('#status-info').textContent=`重连中(${reconnectAttempts}/${MAX_RECONNECT})...`;
+      reconnectTimer=setTimeout(()=>doConnect(term?term.cols:cols,term?term.rows:rows),delay);
+    }else if(!userDisconnect){$('#status-dot').className='status-dot disconnected';$('#status-info').textContent='已断开';showToast('连接已断开','error')}
+  };
+  ws.onerror=()=>{};
+}
+
+// ===== TERMINAL =====
+let resizeAC=null;
+function initTerminalAndConnect(){
+  const container=$('#terminal-container');
+  container.innerHTML='';
+  const initSize=fontSize||(isMobile?11:16);
+  term=new Terminal({fontSize:initSize,fontFamily:'Menlo,Monaco,Courier New,monospace',theme:{background:'#0d1117',foreground:'#c9d1d9'},cursorBlink:true});
+  fitAddon=new FitAddon.FitAddon();
+  term.loadAddon(fitAddon);
+  term.loadAddon(new WebLinksAddon.WebLinksAddon());
+  term.open(container);
+  // iOS Safari 输入法兼容：xterm.js 在 composition 模式下会吞掉某些 insertText 事件
+  setTimeout(()=>{const ta=container.querySelector('.xterm-helper-textarea');if(ta){
+    let composing=false;
+    ta.addEventListener('compositionstart',()=>composing=true);
+    ta.addEventListener('compositionend',()=>{composing=false});
+    ta.addEventListener('beforeinput',e=>{
+      // 非 composition 期间的 insertText（如空格、标点）被 xterm.js 吞掉时手动发送
+      if(!composing&&e.inputType==='insertText'&&e.data&&!e.isComposing){
+        // 检查是否是 xterm.js 会正常处理的 ASCII 可打印字符
+        if(e.data.length===1&&e.data.charCodeAt(0)>=33&&e.data.charCodeAt(0)<=126)return;
+        e.preventDefault();if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'input',data:e.data}));
+      }
+    });
+  }},0);
+  term.onData(d=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'input',data:d}))});
+  term.onResize(({cols,rows})=>{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'resize',cols,rows}))});
+  // #15: 用 AbortController 管理 resize 监听
+  if(resizeAC)resizeAC.abort();
+  resizeAC=new AbortController();
+  window.addEventListener('resize',debounceFit,{signal:resizeAC.signal});
+  window.addEventListener('orientationchange',()=>setTimeout(debounceFit,200),{signal:resizeAC.signal});
+  container.addEventListener('touchend',()=>{if(term)term.focus()});
+  // 自适应字体 + 连接
+  requestAnimationFrame(()=>{
+    fitAddon.fit();
+    const d=$('#font-size-display');if(d)d.textContent=term.options.fontSize;
+    connectTerminal(term.cols,term.rows);
+  });
+}
+function showTerminalPage(){
+  showPage('terminal');
+  $('#status-name').textContent=selectedDevice?.name||'PocketTerm';
+  if(isMobile)showKbd();
+  if(term)term.focus();
+}
+
+// ===== NAVIGATION =====
+function cleanupTerminal(){
+  userDisconnect=true;if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
+  if(ws){try{ws.close()}catch(e){}ws=null}
+  if(term){term.dispose();term=null}
+  fitAddon=null;
+  if(resizeAC){resizeAC.abort();resizeAC=null}
+  sessionStorage.removeItem('pt_last_device');
+  $('#terminal-container').innerHTML='';hideKbd();$('#cmd-panel').classList.remove('visible');
+}
+// "设备"按钮：暂时离开，保持连接
+$('#back-btn').addEventListener('click',()=>{hideKbd();$('#cmd-panel').classList.remove('visible');showDevicePage()});
+// "退出"按钮：断开终端，回到设备页
+$('#exit-btn').addEventListener('click',()=>{cleanupTerminal();showDevicePage()});
+
+// ===== KEYBOARD BAR =====
+const isMobile='ontouchstart'in window||navigator.maxTouchPoints>0;
+function showKbd(){$('#keyboard-bar').classList.add('visible')}
+function hideKbd(){$('#keyboard-bar').classList.remove('visible')}
+
+// 按键发送
+function sendInput(data){if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'input',data}))}
+// 按键映射：data-key → 真正的控制字符
+const KEY_MAP={
+  'esc':'\x1b','tab':'\x09',
+  'c-c':'\x03','c-d':'\x04','c-z':'\x1a','c-l':'\x0c',
+  'c-a':'\x01','c-e':'\x05','c-u':'\x15','c-k':'\x0b','c-r':'\x12',
+  'up':'\x1b[A','down':'\x1b[B','left':'\x1b[D','right':'\x1b[C'
+};
+// 阻止键盘栏抢焦点（防止 iOS 虚拟键盘收起）
+$('#keyboard-bar').addEventListener('touchstart',e=>{e.preventDefault()},{passive:false});
+// 按钮事件：touchend（移动端）+ click（桌面端）
+function bindBtn(el,fn){
+  let touched=false;
+  el.addEventListener('touchend',e=>{e.preventDefault();touched=true;fn();setTimeout(()=>touched=false,300)});
+  el.addEventListener('click',e=>{e.preventDefault();if(!touched)fn()});
+}
+document.querySelectorAll('.key-btn[data-key]').forEach(b=>{bindBtn(b,()=>{
+  const k=b.dataset.key;
+  sendInput(KEY_MAP[k]||k);
+  if(navigator.vibrate)navigator.vibrate(10);
+  if(ctrlMode&&!ctrlLocked)exitCtrlMode();
+})});
+
+// Ctrl 组合键：点击激活，双击锁定，再点取消
+const ctrlBtn=$('#ctrl-btn');
+function enterCtrlMode(){ctrlMode=true;ctrlBtn.classList.add('active')}
+function exitCtrlMode(){ctrlMode=false;ctrlLocked=false;ctrlBtn.classList.remove('active','locked');ctrlBtn.textContent='Ctrl'}
+let ctrlLastTap=0;
+bindBtn(ctrlBtn,()=>{if(navigator.vibrate)navigator.vibrate(10);
+  const now=Date.now();
+  if(ctrlMode&&ctrlLocked){exitCtrlMode()}
+  else if(ctrlMode&&!ctrlLocked){ctrlLocked=true;ctrlBtn.classList.add('locked');ctrlBtn.textContent='Ctrl'}
+  else{enterCtrlMode();if(now-ctrlLastTap<300){ctrlLocked=true;ctrlBtn.classList.add('locked')}}
+  ctrlLastTap=now;
+});
+// Ctrl+字母：物理键盘和虚拟键盘都支持
+document.addEventListener('keydown',e=>{if(!ctrlMode)return;if(e.key.length===1&&/[a-zA-Z]/.test(e.key)){e.preventDefault();sendInput(String.fromCharCode(e.key.toLowerCase().charCodeAt(0)-96));if(!ctrlLocked)exitCtrlMode()}});
+
+// 快捷命令面板
+bindBtn($('#cmd-panel-btn'),()=>{$('#cmd-panel').classList.toggle('visible');if(navigator.vibrate)navigator.vibrate(10)});
+
+// 字体大小调节
+function adjustFont(delta){
+  if(!term||!fitAddon)return;
+  const cur=term.options.fontSize||14;
+  const next=Math.max(6,Math.min(24,cur+delta));
+  if(next===cur)return;
+  term.options.fontSize=next;fitAddon.fit();
+  fontSize=next;localStorage.setItem('pt_fontsize',next);
+  const d=$('#font-size-display');if(d)d.textContent=next;
+  if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'resize',cols:term.cols,rows:term.rows}));
+}
+$('#font-down').addEventListener('click',()=>adjustFont(-1));
+$('#font-up').addEventListener('click',()=>adjustFont(1));
+bindBtn($('#cmd-panel-close'),()=>$('#cmd-panel').classList.remove('visible'));
+document.querySelectorAll('.cmd-chip[data-cmd]').forEach(c=>{bindBtn(c,()=>{
+  const cmd=c.dataset.cmd+(c.hasAttribute('data-norun')?'':'\r');
+  sendInput(cmd);$('#cmd-panel').classList.remove('visible');if(navigator.vibrate)navigator.vibrate(10);
+})});
+
+// iOS Safari 虚拟键盘适配
+let fitTimer;
+function debounceFit(){clearTimeout(fitTimer);fitTimer=setTimeout(()=>{if(fitAddon&&term)fitAddon.fit()},100)}
+if(window.visualViewport){
+  const vv=window.visualViewport;
+  const adjust=()=>{const kbH=window.innerHeight-vv.height;document.documentElement.style.setProperty('--kb-offset',kbH+'px');debounceFit()};
+  vv.addEventListener('resize',adjust);vv.addEventListener('scroll',adjust);
+}
+
+// #30: 捏合缩放字体
+let lastPinchDist=0;
+document.addEventListener('touchstart',e=>{if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;lastPinchDist=Math.sqrt(dx*dx+dy*dy)}},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length===2&&term&&fitAddon){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const dist=Math.sqrt(dx*dx+dy*dy);if(lastPinchDist&&Math.abs(dist-lastPinchDist)>10){const cur=term.options.fontSize||14;const next=dist>lastPinchDist?Math.min(cur+1,24):Math.max(cur-1,6);if(next!==cur){term.options.fontSize=next;fitAddon.fit();fontSize=next;localStorage.setItem('pt_fontsize',next)}lastPinchDist=dist}}},{passive:true});
+
+// #22: 物理键盘检测 — 只在有实体键盘事件且无触摸屏时隐藏
+let hasPhysicalKB=false;
+document.addEventListener('keydown',e=>{if(!term||e.key==='Unidentified')return;if(!('ontouchstart'in window))hasPhysicalKB=true});
+
+// #21: 横屏时键盘栏改单行
+function checkOrientation(){const bar=$('#keyboard-bar');if(!bar)return;if(window.innerWidth>window.innerHeight&&window.innerHeight<500){bar.classList.add('landscape')}else{bar.classList.remove('landscape')}}
+window.addEventListener('resize',checkOrientation);checkOrientation();
+
+// ===== STATUS BAR =====
+let sbTimer;function autoHideSB(){clearTimeout(sbTimer);sbTimer=setTimeout(()=>{if(statusBarVisible&&term){$('#status-bar').classList.add('hidden');statusBarVisible=false}},5000)}
+let tsY=0;document.addEventListener('touchstart',e=>{tsY=e.touches[0].clientY});document.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-tsY>50&&tsY<50&&!statusBarVisible){$('#status-bar').classList.remove('hidden');statusBarVisible=true;autoHideSB()}});
+
+// ===== SELECTION =====
+let lpTimer;$('#terminal-container').addEventListener('touchstart',e=>{lpTimer=setTimeout(()=>{if(term&&term.hasSelection()){const m=$('#selection-menu');const t=e.touches[0];m.style.left=Math.min(t.clientX,innerWidth-160)+'px';m.style.top=Math.max(t.clientY-50,10)+'px';m.classList.add('visible')}},500)});
+$('#terminal-container').addEventListener('touchend',()=>clearTimeout(lpTimer));$('#terminal-container').addEventListener('touchmove',()=>clearTimeout(lpTimer));
+$('#sel-copy').addEventListener('click',()=>{if(term&&term.hasSelection()){navigator.clipboard.writeText(term.getSelection());showToast('已复制','success')}$('#selection-menu').classList.remove('visible')});
+$('#sel-paste').addEventListener('click',async()=>{try{const t=await navigator.clipboard.readText();if(ws&&ws.readyState===WebSocket.OPEN&&t)ws.send(JSON.stringify({type:'input',data:t}))}catch(e){}$('#selection-menu').classList.remove('visible')});
+document.addEventListener('click',e=>{if(!e.target.closest('.selection-menu'))$('#selection-menu').classList.remove('visible')});
+
+// ===== SETTINGS =====
+$('#settings-btn').addEventListener('click',()=>{$('#settings-overlay').classList.add('visible');$('#settings-panel').classList.add('open')});
+$('#device-settings-btn').addEventListener('click',()=>{$('#settings-overlay').classList.add('visible');$('#settings-panel').classList.add('open')});
+function closeSettings(){$('#settings-overlay').classList.remove('visible');$('#settings-panel').classList.remove('open')}
+$('#settings-overlay').addEventListener('click',closeSettings);$('#settings-close').addEventListener('click',closeSettings);
+// 字体大小由 adjustFont 处理
+$('#toggle-statusbar').addEventListener('click',()=>{if(statusBarVisible){$('#status-bar').classList.add('hidden');statusBarVisible=false;$('#toggle-statusbar').textContent='显示状态栏'}else{$('#status-bar').classList.remove('hidden');statusBarVisible=true;autoHideSB();$('#toggle-statusbar').textContent='隐藏状态栏'}});
+$('#disconnect-btn').addEventListener('click',()=>{cleanupTerminal();closeSettings();token=null;localStorage.removeItem('pt_token');showPage('login')});
+
+// ===== INIT =====
+async function init(){updateGreeting();if(token){try{const r=await fetch(`/api/verify?token=${token}`);const d=await r.json();if(d.ok){
+  // 刷新后恢复：如果之前在终端页，自动重连
+  const lastDev=sessionStorage.getItem('pt_last_device');
+  if(lastDev){try{selectedDevice=JSON.parse(lastDev);showConnectPage();return}catch(e){}}
+  showDevicePage();return}}catch(e){}token=null;localStorage.removeItem('pt_token')}showPage('login')}
+init();
+})();
+</script>
+</body>
+</html>

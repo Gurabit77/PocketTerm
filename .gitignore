@@ -1,0 +1,7 @@
+node_modules/
+webapp/node_modules/
+webapp/.token-secret
+webapp/app.log
+webapp/devices.json
+*.log
+.DS_Store

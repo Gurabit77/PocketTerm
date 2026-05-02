@@ -1,0 +1,9 @@
+{
+  "name": "PocketTerm",
+  "short_name": "PocketTerm",
+  "description": "随行终端 — 在任何设备上访问你的终端",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
